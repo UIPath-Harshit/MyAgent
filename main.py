@@ -1,5 +1,6 @@
-"""Data Fabric entity agent — structured CRUD + SQL fallback.
+"""Data Fabric entity agent — conversational, structured CRUD + SQL fallback.
 
+Conversational LangGraph agent for birdCaliforniaSchoolsFrpm entity.
 Tool hierarchy (matches uipath-langchain entity_action_tool patterns):
 - query_records: structured filters/sorts/aggregates via retrieve_records_async (preferred)
 - get_record: single record by ID
@@ -14,12 +15,12 @@ from __future__ import annotations
 import json
 from typing import Annotated, Any, Optional
 
-from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AnyMessage, SystemMessage
 from langchain_core.tools import tool
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from uipath_langchain.chat import UiPathAzureChatOpenAI
 
 
@@ -47,21 +48,11 @@ AGGREGATE_FUNCTIONS = ["COUNT", "SUM", "AVG", "MIN", "MAX"]
 
 
 # ---------------------------------------------------------------------------
-# Input / Output / State
+# State — conversational: messages only, runtime threads history
 # ---------------------------------------------------------------------------
-
-class GraphInput(BaseModel):
-    request: str = Field(description="Natural language request about the entity")
-
-
-class GraphOutput(BaseModel):
-    answer: str = Field(description="Result of the entity operation")
-
 
 class GraphState(BaseModel):
     messages: Annotated[list[AnyMessage], add_messages] = []
-    request: str = ""
-    answer: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -300,7 +291,6 @@ async def execute_sql(sql_query: str) -> str:
     - JOINs across multiple entities
     - Date arithmetic or functions
     - Complex aggregations spanning multiple entities
-    - Subqueries or UNION
 
     Always include a LIMIT clause (max 100). Table name = entity name.
 
@@ -349,19 +339,15 @@ SYSTEM_PROMPT = f"""You are a data management agent for the "{ENTITY_NAME}" enti
 - "Top 5 by enrollment" → query_records with sort_by="EnrollmentK12", sort_desc=True, limit=5
 - "How many schools?" → query_records with aggregate={{"function":"COUNT"}}
 - "Average enrollment in Los Angeles" → query_records with filters=[...], aggregate={{"function":"AVG","field":"EnrollmentK12"}}
-- "Show only school name and county" → query_records with selected_fields=["SchoolName","CountyName"]
 
 ## Rules
-- If the user says "confirm", "do it", or "proceed", execute the write immediately.
+- For mutations (create/update/delete), ask the user to confirm before executing.
+  When the user confirms, execute immediately.
 - Never fabricate record IDs — use query_records to find them first.
 - Use execute_sql ONLY when query_records cannot handle the request.
 """
 
 all_tools = [query_records, get_record, create_record, update_record, delete_record, execute_sql]
-
-
-async def route_input(state: GraphState) -> dict[str, Any]:
-    return {"messages": [HumanMessage(content=state.request)]}
 
 
 async def agent_node(state: GraphState) -> dict[str, Any]:
@@ -373,28 +359,17 @@ async def agent_node(state: GraphState) -> dict[str, Any]:
     return {"messages": [response]}
 
 
-async def extract_answer(state: GraphState) -> dict[str, Any]:
-    last_msg = state.messages[-1] if state.messages else None
-    answer = last_msg.content if last_msg else "No response generated."
-    return {"answer": answer}
-
-
 # Build the graph
-builder = StateGraph(GraphState, input=GraphInput, output=GraphOutput)
+builder = StateGraph(GraphState)
 
-builder.add_node("route_input", route_input)
 builder.add_node("agent", agent_node)
 builder.add_node("tools", ToolNode(all_tools))
-builder.add_node("extract_answer", extract_answer)
 
-builder.add_edge(START, "route_input")
-builder.add_edge("route_input", "agent")
+builder.add_edge(START, "agent")
 builder.add_conditional_edges(
     "agent",
     tools_condition,
-    {"tools": "tools", END: "extract_answer"},
 )
 builder.add_edge("tools", "agent")
-builder.add_edge("extract_answer", END)
 
 graph = builder.compile()

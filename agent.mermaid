@@ -2,14 +2,10 @@
 %% Regenerated on every `uipath init`.
 flowchart TB
   __start__(__start__)
-  route_input(route_input)
   agent(agent)
   tools(tools)
-  extract_answer(extract_answer)
   __end__(__end__)
-  __start__ --> route_input
-  agent --> |__end__|extract_answer
+  __start__ --> agent
+  agent --> __end__
   agent --> tools
-  route_input --> agent
   tools --> agent
-  extract_answer --> __end__
