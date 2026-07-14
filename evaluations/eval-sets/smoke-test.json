@@ -1,0 +1,28 @@
+{
+    "version": "1.0",
+    "id": "smoke-test",
+    "name": "Smoke Test",
+    "evaluatorRefs": ["LLMJudgeOutputEvaluator"],
+    "evaluations": [
+        {
+            "id": "test-query",
+            "name": "Query all records",
+            "inputs": {"request": "Show me the first 5 records from MyEntity"},
+            "evaluationCriterias": {
+                "LLMJudgeOutputEvaluator": {
+                    "expectedOutput": {"answer": "A list of records from MyEntity with their fields and values."}
+                }
+            }
+        },
+        {
+            "id": "test-count",
+            "name": "Count records",
+            "inputs": {"request": "How many records are in MyEntity?"},
+            "evaluationCriterias": {
+                "LLMJudgeOutputEvaluator": {
+                    "expectedOutput": {"answer": "A count of total records in the MyEntity entity."}
+                }
+            }
+        }
+    ]
+}

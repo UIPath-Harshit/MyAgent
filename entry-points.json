@@ -1,0 +1,125 @@
+{
+    "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+    "$id": "entry-points.json",
+    "entryPoints": [
+        {
+            "filePath": "agent",
+            "uniqueId": "50dd05e0-f1aa-4e2d-ac2c-4014cc7d8b43",
+            "type": "agent",
+            "input": {
+                "type": "object",
+                "properties": {
+                    "request": {
+                        "description": "Natural language request about the entity",
+                        "title": "Request",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "request"
+                ]
+            },
+            "output": {
+                "type": "object",
+                "properties": {
+                    "answer": {
+                        "description": "Result of the entity operation",
+                        "title": "Answer",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "answer"
+                ]
+            },
+            "graph": {
+                "nodes": [
+                    {
+                        "id": "__start__",
+                        "name": "__start__",
+                        "type": "__start__",
+                        "subgraph": null,
+                        "metadata": {}
+                    },
+                    {
+                        "id": "route_input",
+                        "name": "route_input",
+                        "type": "node",
+                        "subgraph": null,
+                        "metadata": {}
+                    },
+                    {
+                        "id": "agent",
+                        "name": "agent",
+                        "type": "node",
+                        "subgraph": null,
+                        "metadata": {}
+                    },
+                    {
+                        "id": "tools",
+                        "name": "tools",
+                        "type": "tool",
+                        "subgraph": null,
+                        "metadata": {
+                            "tool_names": [
+                                "query_records",
+                                "get_record",
+                                "create_record",
+                                "update_record",
+                                "delete_record",
+                                "execute_sql"
+                            ],
+                            "tool_count": 6
+                        }
+                    },
+                    {
+                        "id": "extract_answer",
+                        "name": "extract_answer",
+                        "type": "node",
+                        "subgraph": null,
+                        "metadata": {}
+                    },
+                    {
+                        "id": "__end__",
+                        "name": "__end__",
+                        "type": "__end__",
+                        "subgraph": null,
+                        "metadata": {}
+                    }
+                ],
+                "edges": [
+                    {
+                        "source": "__start__",
+                        "target": "route_input",
+                        "label": null
+                    },
+                    {
+                        "source": "agent",
+                        "target": "extract_answer",
+                        "label": "__end__"
+                    },
+                    {
+                        "source": "agent",
+                        "target": "tools",
+                        "label": null
+                    },
+                    {
+                        "source": "route_input",
+                        "target": "agent",
+                        "label": null
+                    },
+                    {
+                        "source": "tools",
+                        "target": "agent",
+                        "label": null
+                    },
+                    {
+                        "source": "extract_answer",
+                        "target": "__end__",
+                        "label": null
+                    }
+                ]
+            }
+        }
+    ]
+}

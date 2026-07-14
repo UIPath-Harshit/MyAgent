@@ -1,0 +1,12 @@
+{
+    "version": "1.0",
+    "id": "LLMJudgeOutputEvaluator",
+    "evaluatorTypeId": "uipath-llm-judge-output-semantic-similarity",
+    "evaluatorConfig": {
+        "name": "LLMJudgeOutputEvaluator",
+        "model": "gpt-4o-mini-2024-07-18",
+        "defaultEvaluationCriteria": {
+            "expectedOutput": {"answer": "A correct, relevant response for the given entity query."}
+        }
+    }
+}
