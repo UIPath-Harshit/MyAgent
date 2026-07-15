@@ -4,7 +4,7 @@
     "entryPoints": [
         {
             "filePath": "agent",
-            "uniqueId": "3deac622-d5e7-4843-99eb-08bb21483a31",
+            "uniqueId": "1100dac4-3374-4721-abe6-c5c86dff3812",
             "type": "agent",
             "input": {
                 "type": "object",
@@ -2145,14 +2145,13 @@
                         "subgraph": null,
                         "metadata": {
                             "tool_names": [
-                                "query_records",
+                                "execute_sql",
                                 "get_record",
                                 "create_record",
                                 "update_record",
-                                "delete_record",
-                                "execute_sql"
+                                "delete_record"
                             ],
-                            "tool_count": 6
+                            "tool_count": 5
                         }
                     },
                     {
