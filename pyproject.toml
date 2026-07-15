@@ -1,6 +1,6 @@
 [project]
 name = "MyAgent"
-version = "0.0.3"
+version = "0.0.4"
 description = "MyAgent"
 authors = [{ name = "John Doe", email = "john.doe@myemail.com" }]
 dependencies = [
