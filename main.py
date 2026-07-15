@@ -41,21 +41,35 @@ class GraphState(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Helpers — lazy singletons to avoid re-instantiation on every tool call
 # ---------------------------------------------------------------------------
 
-def _get_entities_service():
-    """Build an EntitiesService with folder routing for SQL queries."""
-    from uipath.platform import UiPath
-    from uipath.platform.entities._entities_service import EntitiesService
+_sdk_instance = None
+_entities_svc_instance = None
 
-    sdk = UiPath()
-    return EntitiesService(
-        sdk._config,
-        sdk._execution_context,
-        folders_service=sdk.folders,
-        folders_map={ENTITY_NAME: FOLDER_KEY},
-    )
+
+def _get_sdk():
+    """Get or create a cached UiPath SDK instance."""
+    global _sdk_instance
+    if _sdk_instance is None:
+        from uipath.platform import UiPath
+        _sdk_instance = UiPath()
+    return _sdk_instance
+
+
+def _get_entities_service():
+    """Get or create a cached EntitiesService with folder routing."""
+    global _entities_svc_instance
+    if _entities_svc_instance is None:
+        from uipath.platform.entities._entities_service import EntitiesService
+        sdk = _get_sdk()
+        _entities_svc_instance = EntitiesService(
+            sdk._config,
+            sdk._execution_context,
+            folders_service=sdk.folders,
+            folders_map={ENTITY_NAME: FOLDER_KEY},
+        )
+    return _entities_svc_instance
 
 
 # ---------------------------------------------------------------------------
@@ -96,9 +110,7 @@ async def get_record(record_id: str) -> str:
     Args:
         record_id: The unique ID (GUID) of the record.
     """
-    from uipath.platform import UiPath
-
-    sdk = UiPath()
+    sdk = _get_sdk()
     try:
         record = await sdk.entities.get_record_async(ENTITY_KEY, record_id)
         return json.dumps(
@@ -116,9 +128,7 @@ async def create_record(fields: dict[str, Any]) -> str:
     Args:
         fields: Field name -> value for the new record.
     """
-    from uipath.platform import UiPath
-
-    sdk = UiPath()
+    sdk = _get_sdk()
     try:
         record = await sdk.entities.insert_record_async(ENTITY_KEY, fields)
         return json.dumps(
@@ -137,9 +147,7 @@ async def update_record(record_id: str, fields: dict[str, Any]) -> str:
         record_id: The unique ID (GUID) of the record to update.
         fields: Field name -> new value for fields to change.
     """
-    from uipath.platform import UiPath
-
-    sdk = UiPath()
+    sdk = _get_sdk()
     try:
         record = await sdk.entities.update_record_async(ENTITY_KEY, record_id, fields)
         return json.dumps(
@@ -157,9 +165,7 @@ async def delete_record(record_id: str) -> str:
     Args:
         record_id: The unique ID (GUID) of the record to delete.
     """
-    from uipath.platform import UiPath
-
-    sdk = UiPath()
+    sdk = _get_sdk()
     try:
         await sdk.entities.delete_record_async(ENTITY_KEY, record_id)
         return json.dumps({"entity": ENTITY_NAME, "action": "deleted", "id": record_id})
